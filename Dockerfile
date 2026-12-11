@@ -13,8 +13,10 @@ RUN   \
   `####################` \
   \
   export DEBIAN_FRONTEND=noninteractive \
-  \
-  &&  apt update \
+\
+&& sed -i 's|deb.debian.org/debian-security|archive.debian.org/debian-security|g' /etc/apt/sources.list \
+&& printf 'Acquire::Check-Valid-Until "false";\n' > /etc/apt/apt.conf.d/99archive \
+&& apt-get update \
   &&  apt upgrade -y \
   &&  apt install -y \
         build-essential \
