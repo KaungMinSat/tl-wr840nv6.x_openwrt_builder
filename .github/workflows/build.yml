@@ -1,0 +1,43 @@
+
+name: Build TP-Link WR840N v6.0 OpenWrt
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker builder
+        run: docker build -t wr840n-builder .
+
+      - name: Compile OpenWrt firmware
+        run: |
+          mkdir -p bin
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/bin:/root/openwrt-19.07-tl-wr840n-v6.x/bin" \
+            -w /root/openwrt-19.07-tl-wr840n-v6.x \
+            wr840n-builder \
+            bash -lc 'make clean && make -j2 V=s'
+
+      - name: List firmware files
+        if: always()
+        run: |
+          echo "Build output:"
+          find bin -type f -name '*.bin' -exec ls -lh {} \;
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wr840n-v6-experimental-firmware
+          path: bin/
+          if-no-files-found: error
+          retention-days: 7
